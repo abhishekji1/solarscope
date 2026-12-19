@@ -12,7 +12,7 @@
 | T8 | Frontend SPA (MapLibre, Terra Draw, Chart.js) | frontend subagent | T7 | complete | Playwright e2e: demo, draw, restore, mobile, misc; 0 console errors |
 | T9 | Evaluation | research | T4, T5 | complete | docs/EVALUATION.md |
 | T10 | Independent review | reviewer subagent | T7, T8 | complete | 17 findings; fixed 1–16 (see Review log); tests 69 pass |
-| T11 | Deploy HF Space + GitHub repo + CI/CD | devops | T8, T10 | pending | – |
+| T11 | Deploy HF Space + GitHub repo + CI/CD | devops | T8, T10 | complete | repo github.com/abhishekji1/solarscope (public); Space abhi-shek-k-k/solarscope (public, zero-a10g); CI run 50509292230 green (test, container, deploy-hf); live /api/health build = bbe936d; live UI e2e passed |
 
 ## Decisions
 - D1 Hosting: HF Space (Gradio SDK, zero-a10g, free) under account `abhi-shek-k-k`. The CLI account's two ZeroGPU slots are in use, and Docker/cpu-basic needs PRO. AWS session expired; Dockerfile kept for EC2.
