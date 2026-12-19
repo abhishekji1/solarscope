@@ -1,0 +1,29 @@
+# secrets and local config
+.env
+.env.*
+*.pem
+*.key
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# local data / state
+*.db
+*.db-wal
+*.db-shm
+data/
+# datasets and model weights never go in git (see training/README.md)
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+training/data/
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+backend/solarscope/_build.py

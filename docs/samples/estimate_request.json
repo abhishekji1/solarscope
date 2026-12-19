@@ -1,0 +1,13 @@
+{
+ "losses_pct": 14,
+ "crosscheck": true,
+ "finance": {
+  "currency": "INR",
+  "capex_per_kwp": 55000,
+  "subsidy_scheme": "pm_surya_ghar",
+  "import_tariff": 7.5,
+  "export_tariff": 3,
+  "metering": "net_metering",
+  "annual_consumption_kwh": 4800
+ }
+}

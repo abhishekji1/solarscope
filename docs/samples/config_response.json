@@ -1,0 +1,75 @@
+{
+ "panel_presets": [
+  {
+   "id": "generic_550",
+   "label": "550 W mono (2278 × 1134 mm)",
+   "width_m": 1.134,
+   "length_m": 2.278,
+   "power_w": 550
+  },
+  {
+   "id": "generic_440",
+   "label": "440 W mono (1762 × 1134 mm)",
+   "width_m": 1.134,
+   "length_m": 1.762,
+   "power_w": 440
+  },
+  {
+   "id": "generic_400",
+   "label": "400 W mono (1722 × 1134 mm)",
+   "width_m": 1.134,
+   "length_m": 1.722,
+   "power_w": 400
+  },
+  {
+   "id": "generic_600",
+   "label": "600 W TOPCon (2382 × 1134 mm)",
+   "width_m": 1.134,
+   "length_m": 2.382,
+   "power_w": 600
+  },
+  {
+   "id": "compact_335",
+   "label": "335 W compact (1690 × 996 mm)",
+   "width_m": 0.996,
+   "length_m": 1.69,
+   "power_w": 335
+  }
+ ],
+ "currencies": {
+  "INR": {
+   "symbol": "₹",
+   "capex_per_kwp": 55000,
+   "import_tariff": 7.5,
+   "export_tariff": 3.0,
+   "inverter_cost_per_kwp": 6000,
+   "subsidy_scheme": "pm_surya_ghar",
+   "grid_emission_factor_kg_per_kwh": 0.71,
+   "annual_consumption_kwh": 4800,
+   "note": "Indicative Indian residential figures (2026); edit to match your quote and tariff."
+  },
+  "USD": {
+   "symbol": "$",
+   "capex_per_kwp": 2800,
+   "import_tariff": 0.17,
+   "export_tariff": 0.05,
+   "inverter_cost_per_kwp": 250,
+   "subsidy_scheme": "none",
+   "grid_emission_factor_kg_per_kwh": 0.37,
+   "annual_consumption_kwh": 10500,
+   "note": "Indicative US residential figures; incentives vary by state."
+  },
+  "EUR": {
+   "symbol": "€",
+   "capex_per_kwp": 1400,
+   "import_tariff": 0.3,
+   "export_tariff": 0.08,
+   "inverter_cost_per_kwp": 150,
+   "subsidy_scheme": "none",
+   "grid_emission_factor_kg_per_kwh": 0.25,
+   "annual_consumption_kwh": 3500,
+   "note": "Indicative EU residential figures; check national schemes."
+  }
+ },
+ "version": "0.1.0"
+}

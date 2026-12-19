@@ -1,0 +1,13 @@
+# Runtime dependencies (HF Space, Docker image, local server). Gradio itself is provided by the
+# Space SDK (sdk_version in deployment/hf/README.space.md); the plain uvicorn path does not need it.
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+shapely==2.2.0
+pyproj==3.8.0
+pvlib==0.16.1
+ortools==9.15.6755
+httpx>=0.27,<1
+pydantic>=2.7,<3
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1

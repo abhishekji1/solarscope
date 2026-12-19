@@ -1,0 +1,15 @@
+{
+ "panel": {
+  "width_m": 1.134,
+  "length_m": 2.278,
+  "power_w": 550,
+  "orientation": "auto"
+ },
+ "mounting": {
+  "tilt_deg": 12,
+  "azimuth_mode": "auto"
+ },
+ "setback_m": 0.6,
+ "obstacle_clearance_m": 0.3,
+ "algorithm": "auto"
+}

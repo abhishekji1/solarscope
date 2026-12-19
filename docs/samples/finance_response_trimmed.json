@@ -1,0 +1,108 @@
+{
+ "inputs": {
+  "currency": "INR",
+  "capex_per_kwp": 55000.0,
+  "subsidy_scheme": "pm_surya_ghar",
+  "subsidy_custom": 0,
+  "state_subsidy_per_kwp": 0,
+  "state_subsidy_cap": 0,
+  "import_tariff": 7.5,
+  "export_tariff": 3.0,
+  "metering": "net_metering",
+  "annual_consumption_kwh": 4800.0,
+  "self_consumption_share": 0.6,
+  "tariff_escalation": 0.03,
+  "om_pct_of_capex": 0.01,
+  "om_escalation": 0.05,
+  "degradation_first_year": 0.01,
+  "degradation_annual": 0.005,
+  "inverter_replacement_year": 12,
+  "inverter_cost_per_kwp": 6000,
+  "discount_rate": 0.08,
+  "lifetime_years": 25,
+  "grid_emission_factor_kg_per_kwh": 0.71
+ },
+ "gross_capex": 275000.0,
+ "subsidy": 78000.0,
+ "net_capex": 197000.0,
+ "first_year_savings": 42390.0,
+ "simple_payback_years": 4.732863394940779,
+ "discounted_payback_years": 6.096265556206011,
+ "npv": 319966.13404564187,
+ "irr": 0.22173863635750424,
+ "lcoe_per_kwh": 3.593767643609054,
+ "lifetime_generation_kwh": 163242.74327296135,
+ "lifetime_net_savings": 1335032.4532713513,
+ "co2_avoided_t_lifetime": 115.90234772380255,
+ "years": [
+  {
+   "year": 1,
+   "generation_kwh": 6930.0,
+   "self_consumed_kwh": 4800.0,
+   "exported_kwh": 2130.0,
+   "savings": 42390.0,
+   "om_cost": 2750.0,
+   "inverter_cost": 0.0,
+   "net_cash_flow": 39640.0,
+   "cumulative": -157360.0
+  },
+  {
+   "year": 2,
+   "generation_kwh": 6895.349999999999,
+   "self_consumed_kwh": 4800.0,
+   "exported_kwh": 2095.3499999999995,
+   "savings": 43554.631499999996,
+   "om_cost": 2887.5,
+   "inverter_cost": 0.0,
+   "net_cash_flow": 40667.131499999996,
+   "cumulative": -116692.86850000001
+  }
+ ],
+ "sensitivity": [
+  {
+   "parameter": "Energy yield",
+   "change": 0.1,
+   "npv_low": 292436.6445123964,
+   "npv_high": 347495.6235788874,
+   "payback_low": 4.980689156743407,
+   "payback_high": 4.50964479168065,
+   "npv_base": 319966.13404564187
+  },
+  {
+   "parameter": "Import tariff",
+   "change": 0.2,
+   "npv_low": 219991.11964194686,
+   "npv_high": 419941.1484493369,
+   "payback_low": 5.7222317139635495,
+   "payback_high": 4.039474124927385,
+   "npv_base": 319966.13404564187
+  },
+  {
+   "parameter": "System cost",
+   "change": 0.2,
+   "npv_low": 384234.2123933455,
+   "npv_high": 255698.0556979383,
+   "payback_low": 3.4199237347791214,
+   "payback_high": 6.043503537069861,
+   "npv_base": 319966.13404564187
+  },
+  {
+   "parameter": "Export tariff",
+   "change": 0.2,
+   "npv_low": 304897.160740629,
+   "npv_high": 335035.1073506548,
+   "payback_low": 4.878536638868737,
+   "payback_high": 4.595853549873836,
+   "npv_base": 319966.13404564187
+  },
+  {
+   "parameter": "Discount rate",
+   "change": 0.2,
+   "npv_low": 409619.6765438107,
+   "npv_high": 249328.95840632787,
+   "payback_low": 4.732863394940779,
+   "payback_high": 4.732863394940779,
+   "npv_base": 319966.13404564187
+  }
+ ]
+}

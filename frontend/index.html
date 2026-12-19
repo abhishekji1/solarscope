@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SolarScope — rooftop solar suitability &amp; layout</title>
+  <meta name="description" content="Check how many solar panels fit on your roof, how much energy they will generate and what they will save. Free, open-source, preliminary estimate.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='13' r='6' fill='%23f59e0b'/%3E%3Cpath d='M4 28l12-8 12 8' stroke='%230f172a' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+  <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.0/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="./static/css/app.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/terra-draw@1.41.0/dist/terra-draw.umd.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/terra-draw-maplibre-gl-adapter@1.5.0/dist/terra-draw-maplibre-gl-adapter.umd.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+  <script type="module" src="./static/js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#sidebar-scroll">Skip to the assessment panel</a>
+
+  <!-- ============================================================ top bar -->
+  <header class="topbar" role="banner">
+    <a class="brand" href="./" aria-label="SolarScope home">
+      <svg class="brand-logo" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">
+        <defs>
+          <linearGradient id="sunGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fbbf24"/>
+            <stop offset="1" stop-color="#f59e0b"/>
+          </linearGradient>
+        </defs>
+        <circle cx="20" cy="17" r="7.5" fill="url(#sunGrad)"/>
+        <g stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round">
+          <path d="M20 3.5v3.2M8.9 8.4l2.2 2.2M31.1 8.4l-2.2 2.2M4.5 17h3.2M32.3 17h3.2"/>
+        </g>
+        <path d="M5 35l15-9.5L35 35" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">Solar<span>Scope</span></span>
+    </a>
+
+    <form class="search" id="search-form" role="search" autocomplete="off">
+      <label for="search-input" class="sr-only">Search an address or enter coordinates</label>
+      <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zm5-2l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="search-input" type="search" placeholder="Search address or lat, lon" aria-controls="search-results" aria-expanded="false" aria-autocomplete="list" maxlength="200">
+      <button type="submit" class="btn btn-primary btn-sm search-btn" id="search-btn"><span class="spinner" aria-hidden="true"></span><span class="btn-label">Search</span></button>
+      <ul id="search-results" class="search-results" role="listbox" aria-label="Search results" hidden></ul>
+    </form>
+
+    <div class="topbar-actions">
+      <div class="seg seg-dark" role="group" aria-label="Basemap">
+        <button type="button" class="seg-btn is-on" data-basemap="satellite" aria-pressed="true"><span class="lbl-long">Satellite</span><span class="lbl-short" aria-hidden="true">Sat</span></button>
+        <button type="button" class="seg-btn" data-basemap="streets" aria-pressed="false"><span class="lbl-long">Streets</span><span class="lbl-short" aria-hidden="true">Map</span></button>
+      </div>
+      <button type="button" class="icon-btn" id="help-btn" aria-label="About SolarScope: method, data and limitations" title="About &amp; help">?</button>
+    </div>
+  </header>
+
+  <!-- ============================================================ map -->
+  <main class="app" id="app">
+    <div id="map" class="map" role="region" aria-label="Map. Use the panel to search, select or draw your roof."></div>
+
+    <div class="map-hint" id="map-hint" hidden>
+      <span class="map-hint-dot" aria-hidden="true"></span>
+      <span id="map-hint-text"></span>
+      <button type="button" class="btn btn-ghost-light btn-xs" id="map-hint-cancel" hidden>Cancel</button>
+    </div>
+
+    <div class="map-legend card" id="map-legend" hidden>
+      <div class="legend-title">Module beam shading</div>
+      <div class="legend-ramp legend-panels" aria-hidden="true"></div>
+      <div class="legend-scale"><span>0%</span><span>15%</span><span>35%+</span></div>
+      <div class="legend-items">
+        <span><i class="sw sw-roof"></i>Roof</span>
+        <span><i class="sw sw-usable"></i>Usable area</span>
+        <span><i class="sw sw-excl"></i>Excluded</span>
+        <span><i class="sw sw-obs"></i>Obstacle</span>
+      </div>
+      <div class="legend-shade" id="legend-shade" hidden>
+        <div class="legend-title">Roof shade heat-map</div>
+        <div class="legend-ramp legend-heat" aria-hidden="true"></div>
+        <div class="legend-scale"><span>2%</span><span>25%</span><span>100%</span></div>
+      </div>
+    </div>
+
+    <div class="map-loading" id="map-loading">
+      <div class="spinner spinner-lg" aria-hidden="true"></div>
+      <span>Loading map…</span>
+    </div>
+
+    <!-- ============================================================ sidebar / bottom sheet -->
+    <aside class="sidebar" id="sidebar" aria-label="Solar assessment">
+      <div class="sheet-handle" id="sheet-handle" role="button" tabindex="0" aria-label="Resize panel" aria-expanded="true"><span></span></div>
+
+      <nav class="stepper" id="stepper" aria-label="Assessment steps">
+        <ol>
+          <li><button type="button" class="step" data-step="1"><span class="step-num">1</span><span class="step-label">Locate</span><span class="step-badge" hidden></span></button></li>
+          <li><button type="button" class="step" data-step="2"><span class="step-num">2</span><span class="step-label">Roof</span><span class="step-badge" hidden></span></button></li>
+          <li><button type="button" class="step" data-step="3" disabled><span class="step-num">3</span><span class="step-label">Panels</span><span class="step-badge" hidden></span></button></li>
+          <li><button type="button" class="step" data-step="4" disabled><span class="step-num">4</span><span class="step-label">Energy</span><span class="step-badge" hidden></span></button></li>
+          <li><button type="button" class="step" data-step="5" disabled><span class="step-num">5</span><span class="step-label">Finance</span><span class="step-badge" hidden></span></button></li>
+          <li><button type="button" class="step" data-step="6" disabled><span class="step-num">6</span><span class="step-label">Report</span><span class="step-badge" hidden></span></button></li>
+        </ol>
+      </nav>
+
+      <div class="sidebar-scroll" id="sidebar-scroll" tabindex="-1">
+
+        <!-- ======================================================== 1 LOCATE -->
+        <section class="panel" data-panel="1" aria-labelledby="h-locate">
+          <header class="panel-head">
+            <h2 id="h-locate">Find your building</h2>
+            <p class="lead">Search an address in the bar above, use your current location, or start with a sample roof.</p>
+          </header>
+
+          <div class="stack">
+            <button type="button" class="btn btn-secondary btn-block" id="geolocate-btn">
+              <span class="spinner" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              <span class="btn-label">Use my location</span>
+            </button>
+            <button type="button" class="btn btn-accent btn-block" id="demo-btn">
+              <span class="spinner" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+              <span class="btn-label">Try a demo roof (Coimbatore)</span>
+            </button>
+          </div>
+
+          <div class="card card-soft" id="locate-status" hidden>
+            <div class="row-between">
+              <div>
+                <div class="eyebrow">Selected location</div>
+                <div class="strong" id="locate-label">—</div>
+                <div class="muted small" id="locate-coords"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout callout-info">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 16v-4m0-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <p><strong>Tip:</strong> zoom in until you can see your roof clearly. Click your building to load its footprint, or draw it.</p>
+          </div>
+
+          <div class="how">
+            <div class="eyebrow">How it works</div>
+            <ol class="how-list">
+              <li><b>Roof</b> — outline from OpenStreetMap, drawn by you, or from dimensions.</li>
+              <li><b>Layout</b> — sun-path shading + an OR-Tools CP-SAT optimiser places the modules.</li>
+              <li><b>Energy</b> — hourly pvlib simulation on PVGIS typical-year weather, checked against PVGIS.</li>
+              <li><b>Finance</b> — subsidy, tariffs and metering give payback, NPV and IRR.</li>
+            </ol>
+          </div>
+
+          <footer class="panel-foot">
+            <span></span>
+            <button type="button" class="btn btn-primary" data-goto="2">Define the roof <span aria-hidden="true">→</span></button>
+          </footer>
+        </section>
+
+        <!-- ======================================================== 2 ROOF -->
+        <section class="panel" data-panel="2" aria-labelledby="h-roof" hidden>
+          <header class="panel-head">
+            <h2 id="h-roof">Define the roof</h2>
+            <p class="lead">Choose how to outline the roof. You can then drag its corners to fine-tune.</p>
+          </header>
+
+          <div class="seg seg-block" role="tablist" aria-label="Roof input method" id="roof-method">
+            <button type="button" class="seg-btn is-on" role="tab" aria-selected="true" data-method="pick" id="tab-pick" aria-controls="method-pick">Select building</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-method="draw" id="tab-draw" aria-controls="method-draw">Draw outline</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-method="dims" id="tab-dims" aria-controls="method-dims">Dimensions</button>
+          </div>
+
+          <div class="method" id="method-pick" role="tabpanel" aria-labelledby="tab-pick">
+            <p class="small muted">Click a building on the map — highlighted outlines come from OpenStreetMap. If yours isn’t mapped, draw it instead.</p>
+            <div class="inline-status" id="pick-status" hidden><span class="spinner spinner-dark" aria-hidden="true"></span><span>Fetching the full outline from OpenStreetMap — this can take up to a minute…</span></div>
+          </div>
+
+          <div class="method" id="method-draw" role="tabpanel" aria-labelledby="tab-draw" hidden>
+            <p class="small muted">Click each roof corner on the map. Click the first corner again to close the shape. <kbd>Esc</kbd> cancels.</p>
+            <button type="button" class="btn btn-secondary btn-block" id="draw-roof-btn">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 18l4-12 8 3 4 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/><circle cx="8" cy="6" r="1.8" fill="currentColor"/><circle cx="16" cy="9" r="1.8" fill="currentColor"/><circle cx="20" cy="18" r="1.8" fill="currentColor"/></svg>
+              <span class="btn-label">Start drawing the roof</span>
+            </button>
+          </div>
+
+          <div class="method" id="method-dims" role="tabpanel" aria-labelledby="tab-dims" hidden>
+            <p class="small muted">Places a rectangle at the centre of the map. Pan the map so the crosshair sits on your roof first.</p>
+            <div class="grid-3">
+              <div class="field">
+                <label for="dim-length">Length (m)</label>
+                <input id="dim-length" type="number" min="2" max="200" step="0.1" value="14" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="dim-width">Width (m)</label>
+                <input id="dim-width" type="number" min="2" max="200" step="0.1" value="10" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="dim-rot">Rotation (°)</label>
+                <input id="dim-rot" type="number" min="-180" max="180" step="1" value="0" inputmode="decimal">
+              </div>
+            </div>
+            <input type="range" id="dim-rot-range" min="-90" max="90" step="1" value="0" aria-label="Rotation slider (degrees counter-clockwise from east)">
+            <button type="button" class="btn btn-secondary btn-block" id="dims-btn"><span class="spinner spinner-dark" aria-hidden="true"></span><span class="btn-label">Place rectangle at map centre</span></button>
+          </div>
+
+          <!-- roof summary + settings -->
+          <div class="card" id="roof-card" hidden>
+            <div class="row-between">
+              <div>
+                <div class="eyebrow">Roof outline</div>
+                <div class="big-number"><span id="roof-area">—</span></div>
+                <div class="muted small"><span id="roof-perimeter"></span> · <span id="roof-source"></span></div>
+              </div>
+              <div class="row-gap">
+                <button type="button" class="btn btn-ghost btn-sm" id="zoom-roof-btn">Zoom to roof</button>
+                <button type="button" class="btn btn-ghost btn-sm btn-danger-text" id="clear-roof-btn">Clear</button>
+              </div>
+            </div>
+            <p class="hint">Drag corners to adjust, drag a midpoint to add a corner, right-click a corner to delete it.</p>
+          </div>
+
+          <fieldset class="group" id="roof-settings" hidden>
+            <legend>Roof properties</legend>
+            <div class="field">
+              <span class="label" id="lbl-rooftype">Roof type</span>
+              <div class="seg seg-block" role="radiogroup" aria-labelledby="lbl-rooftype" id="roof-type">
+                <button type="button" class="seg-btn is-on" role="radio" aria-checked="true" data-value="flat">Flat (RCC / terrace)</button>
+                <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="pitched">Pitched</button>
+              </div>
+            </div>
+
+            <div id="pitched-fields" hidden>
+              <div class="field">
+                <label for="pitch">Roof pitch <output id="pitch-out" for="pitch">20°</output></label>
+                <input id="pitch" type="range" min="5" max="60" step="1" value="20">
+              </div>
+              <div class="field">
+                <span class="label" id="lbl-face">Direction the panel face looks <output id="face-out">S (180°)</output></span>
+                <div class="compass-wrap">
+                  <div class="compass" id="compass" role="radiogroup" aria-labelledby="lbl-face"></div>
+                  <div class="field compact">
+                    <label for="face-az">Azimuth (°)</label>
+                    <input id="face-az" type="number" min="0" max="360" step="1" value="180" inputmode="numeric">
+                    <p class="hint">0° = north, 90° = east, 180° = south.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field" id="parapet-field">
+                <label for="parapet">Parapet height (m)</label>
+                <input id="parapet" type="number" min="0" max="3" step="0.05" value="0.9" inputmode="decimal">
+                <p class="hint">Typical Indian RCC terrace: 0.9 m.</p>
+              </div>
+              <div class="field">
+                <label for="setback">Edge setback (m)</label>
+                <input id="setback" type="number" min="0" max="5" step="0.05" value="0.6" inputmode="decimal">
+                <p class="hint">Walkway / fire-access margin.</p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="group" id="obstacle-group" hidden>
+            <legend>Obstacles &amp; keep-out zones</legend>
+            <p class="small muted">Mark water tanks, stair rooms, AC units, trees… Taller objects cast shadows; keep-out zones only block space.</p>
+            <div class="field">
+              <label for="new-obs-kind">Type for new obstacle</label>
+              <select id="new-obs-kind"></select>
+            </div>
+            <div class="grid-2">
+              <button type="button" class="btn btn-secondary btn-sm" id="add-obs-rect">+ Rectangle</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="add-obs-poly">+ Polygon</button>
+            </div>
+            <ul class="obstacle-list" id="obstacle-list" aria-label="Obstacles"></ul>
+            <p class="empty small" id="obstacle-empty">No obstacles yet.</p>
+            <div class="field">
+              <label for="clearance">Clearance around obstacles (m)</label>
+              <input id="clearance" type="number" min="0" max="3" step="0.05" value="0.3" inputmode="decimal">
+            </div>
+          </fieldset>
+
+          <footer class="panel-foot">
+            <button type="button" class="btn btn-ghost" data-goto="1"><span aria-hidden="true">←</span> Back</button>
+            <button type="button" class="btn btn-primary" data-goto="3" id="to-panels-btn" disabled>Panels &amp; layout <span aria-hidden="true">→</span></button>
+          </footer>
+        </section>
+
+        <!-- ======================================================== 3 PANELS -->
+        <section class="panel" data-panel="3" aria-labelledby="h-panels" hidden>
+          <header class="panel-head">
+            <h2 id="h-panels">Panels &amp; layout</h2>
+            <p class="lead">Pick a module and mounting, then let the optimiser fill the roof.</p>
+          </header>
+
+          <div class="callout callout-warn" id="stale-banner" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 8v5m0 3.5v.5M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <p>The roof, obstacles or settings changed since this layout was generated. <strong>Regenerate</strong> to update it.</p>
+          </div>
+
+          <fieldset class="group">
+            <legend>Module</legend>
+            <div class="field">
+              <label for="preset">Module preset</label>
+              <select id="preset"></select>
+            </div>
+            <div class="grid-3">
+              <div class="field">
+                <label for="pw">Width (m)</label>
+                <input id="pw" type="number" min="0.4" max="2.5" step="0.001" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="pl">Length (m)</label>
+                <input id="pl" type="number" min="0.6" max="3" step="0.001" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="pp">Power (Wp)</label>
+                <input id="pp" type="number" min="50" max="900" step="5" inputmode="numeric">
+              </div>
+            </div>
+            <div class="field">
+              <span class="label" id="lbl-orient">Orientation</span>
+              <div class="seg seg-block" role="radiogroup" aria-labelledby="lbl-orient" id="orientation">
+                <button type="button" class="seg-btn is-on" role="radio" aria-checked="true" data-value="auto">Auto</button>
+                <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="portrait">Portrait</button>
+                <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="landscape">Landscape</button>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="group" id="mount-group">
+            <legend>Mounting</legend>
+            <div id="flat-mount">
+              <div class="field">
+                <label for="tilt">Rack tilt <output id="tilt-out" for="tilt">12°</output></label>
+                <input id="tilt" type="range" min="0" max="35" step="1" value="12">
+                <p class="hint">Steeper racks yield more per panel but need wider row gaps (less shading).</p>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="az-mode">Panel azimuth</label>
+                  <select id="az-mode">
+                    <option value="auto">Auto (best)</option>
+                    <option value="equator">Face the equator</option>
+                    <option value="roof_aligned">Align to roof edges</option>
+                    <option value="manual">Manual</option>
+                  </select>
+                </div>
+                <div class="field" id="az-manual-field" hidden>
+                  <label for="az-deg">Azimuth (°)</label>
+                  <input id="az-deg" type="number" min="0" max="360" step="1" value="180" inputmode="numeric">
+                </div>
+              </div>
+            </div>
+            <p class="small muted" id="pitched-mount" hidden>Pitched roof: modules are flush-mounted at the roof pitch, facing the roof face direction you set in step 2.</p>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend>Optimiser</legend>
+            <div class="field">
+              <label for="algorithm">Algorithm</label>
+              <select id="algorithm">
+                <option value="auto">Auto — heuristic + CP-SAT optimum (recommended)</option>
+                <option value="cpsat">CP-SAT optimum (OR-Tools)</option>
+                <option value="row_shift">Row shift heuristic</option>
+                <option value="offset">Offset search</option>
+                <option value="grid">Grid (naive baseline)</option>
+              </select>
+              <p class="hint" id="algo-help"></p>
+            </div>
+            <div class="field">
+              <label for="target-kwp">Target system size (kWp, optional)</label>
+              <input id="target-kwp" type="number" min="0.5" max="1000" step="0.1" placeholder="Leave empty to fit as many as possible" inputmode="decimal">
+            </div>
+            <details class="advanced">
+              <summary>Advanced</summary>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="gap">Module gap (m)</label>
+                  <input id="gap" type="number" min="0" max="0.5" step="0.01" value="0.02" inputmode="decimal">
+                </div>
+                <div class="field">
+                  <label for="extra-gap">Extra row gap (m)</label>
+                  <input id="extra-gap" type="number" min="0" max="3" step="0.05" value="0" inputmode="decimal">
+                </div>
+              </div>
+              <div class="field">
+                <label for="max-shade">Skip positions losing more than <output id="max-shade-out" for="max-shade">35%</output> of beam light</label>
+                <input id="max-shade" type="range" min="5" max="100" step="5" value="35">
+              </div>
+            </details>
+          </fieldset>
+
+          <button type="button" class="btn btn-primary btn-block btn-lg" id="layout-btn"><span class="spinner" aria-hidden="true"></span><span class="btn-label">Generate layout</span></button>
+
+          <div id="layout-results" hidden>
+            <div class="kpi-grid" id="layout-kpis"></div>
+            <label class="toggle">
+              <input type="checkbox" id="shade-toggle">
+              <span class="toggle-track" aria-hidden="true"></span>
+              <span>Show roof shade heat-map</span>
+            </label>
+            <div class="card">
+              <div class="row-between">
+                <div class="eyebrow">Algorithm comparison</div>
+                <span class="muted small" id="algo-runtime"></span>
+              </div>
+              <div class="table-wrap">
+                <table class="table" id="alt-table">
+                  <caption class="sr-only">Panel counts found by each layout algorithm</caption>
+                  <thead><tr><th scope="col">Method</th><th scope="col">Facing</th><th scope="col" class="num">Modules</th><th scope="col" class="num">Time</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <p class="hint" id="alt-note"></p>
+            </div>
+          </div>
+
+          <footer class="panel-foot">
+            <button type="button" class="btn btn-ghost" data-goto="2"><span aria-hidden="true">←</span> Roof</button>
+            <button type="button" class="btn btn-primary" data-goto="4" id="to-energy-btn" disabled>Energy <span aria-hidden="true">→</span></button>
+          </footer>
+        </section>
+
+        <!-- ======================================================== 4 ENERGY -->
+        <section class="panel" data-panel="4" aria-labelledby="h-energy" hidden>
+          <header class="panel-head">
+            <h2 id="h-energy">Energy yield</h2>
+            <p class="lead">Hourly simulation over a typical meteorological year for this exact location.</p>
+          </header>
+
+          <div class="field">
+            <label for="losses">System losses <output id="losses-out" for="losses">14%</output></label>
+            <input id="losses" type="range" min="5" max="25" step="0.5" value="14">
+            <p class="hint">Wiring, soiling, mismatch, availability. 14% is the PVGIS default; dusty sites run higher.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-block btn-lg" id="estimate-btn"><span class="spinner" aria-hidden="true"></span><span class="btn-label">Estimate energy</span></button>
+          <p class="hint center" id="estimate-hint">The first run downloads weather data and can take ~10 seconds.</p>
+
+          <div id="energy-results" hidden>
+            <div class="kpi-grid" id="energy-kpis"></div>
+            <div class="row-gap wrap">
+              <span class="badge" id="weather-badge"></span>
+              <span class="badge badge-muted" id="weather-source"></span>
+            </div>
+
+            <div class="card chart-card">
+              <div class="row-between">
+                <h3 class="card-title">Monthly generation</h3>
+                <span class="small muted" id="crosscheck-diff"></span>
+              </div>
+              <div class="chart-box"><canvas id="monthly-chart" role="img" aria-label="Monthly energy generation bar chart"></canvas></div>
+              <p class="hint" id="crosscheck-note"></p>
+            </div>
+
+            <div class="card chart-card">
+              <h3 class="card-title">Average day profile</h3>
+              <div class="chart-box chart-box-sm"><canvas id="hourly-chart" role="img" aria-label="Average daily generation profile line chart"></canvas></div>
+            </div>
+
+            <div class="card">
+              <div class="row-between">
+                <h3 class="card-title">Uncertainty</h3>
+                <span class="small muted" id="sigma-text"></span>
+              </div>
+              <div class="unc-list" id="unc-list"></div>
+              <p class="hint">Combined in quadrature. P90 = the annual yield exceeded in 9 of 10 years.</p>
+            </div>
+          </div>
+
+          <footer class="panel-foot">
+            <button type="button" class="btn btn-ghost" data-goto="3"><span aria-hidden="true">←</span> Layout</button>
+            <button type="button" class="btn btn-primary" data-goto="5" id="to-finance-btn" disabled>Finance <span aria-hidden="true">→</span></button>
+          </footer>
+        </section>
+
+        <!-- ======================================================== 5 FINANCE -->
+        <section class="panel" data-panel="5" aria-labelledby="h-finance" hidden>
+          <header class="panel-head">
+            <h2 id="h-finance">Costs &amp; savings</h2>
+            <p class="lead">Adjust to match your quote and electricity bill — results update instantly.</p>
+          </header>
+
+          <div class="kpi-grid" id="finance-kpis"></div>
+          <p class="small muted" id="p90-note"></p>
+
+          <div class="card chart-card">
+            <h3 class="card-title">Cumulative cash flow</h3>
+            <div class="chart-box"><canvas id="cashflow-chart" role="img" aria-label="Cumulative cash flow over the system lifetime"></canvas></div>
+          </div>
+
+          <fieldset class="group" id="finance-form">
+            <legend>Assumptions</legend>
+            <div class="grid-2">
+              <div class="field">
+                <label for="currency">Currency</label>
+                <select id="currency"></select>
+              </div>
+              <div class="field">
+                <label for="metering">Metering</label>
+                <select id="metering">
+                  <option value="net_metering">Net metering</option>
+                  <option value="net_billing">Net billing</option>
+                  <option value="gross">Gross metering</option>
+                </select>
+              </div>
+            </div>
+            <p class="hint" id="currency-note"></p>
+
+            <div class="field slider-field">
+              <label for="capex">System cost per kWp <output id="capex-out" for="capex"></output></label>
+              <input id="capex" type="range">
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="subsidy">Subsidy</label>
+                <select id="subsidy">
+                  <option value="pm_surya_ghar">PM Surya Ghar (residential)</option>
+                  <option value="pm_surya_ghar_special">PM Surya Ghar (special-category states)</option>
+                  <option value="none">None</option>
+                  <option value="custom">Custom amount</option>
+                </select>
+              </div>
+              <div class="field" id="subsidy-custom-field" hidden>
+                <label for="subsidy-custom">Custom subsidy</label>
+                <input id="subsidy-custom" type="number" min="0" step="100" value="0" inputmode="decimal">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="state-subsidy">State subsidy per kWp</label>
+                <input id="state-subsidy" type="number" min="0" step="100" value="0" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="state-cap">State subsidy cap</label>
+                <input id="state-cap" type="number" min="0" step="1000" value="0" placeholder="0 = no cap" inputmode="decimal">
+              </div>
+            </div>
+
+            <div class="field slider-field">
+              <label for="import-tariff">Import tariff (what you pay) <output id="import-out" for="import-tariff"></output></label>
+              <input id="import-tariff" type="range">
+            </div>
+            <div class="field slider-field">
+              <label for="export-tariff">Export tariff (paid for surplus) <output id="export-out" for="export-tariff"></output></label>
+              <input id="export-tariff" type="range">
+            </div>
+            <div class="field slider-field">
+              <label for="consumption">Annual consumption <output id="consumption-out" for="consumption"></output></label>
+              <input id="consumption" type="range" min="0" max="40000" step="100">
+            </div>
+            <div class="field slider-field" id="selfcons-field" hidden>
+              <label for="selfcons">Self-consumed share <output id="selfcons-out" for="selfcons"></output></label>
+              <input id="selfcons" type="range" min="0" max="100" step="5" value="60">
+              <p class="hint">Share of generation used on site at the time it’s produced.</p>
+            </div>
+            <div class="grid-2">
+              <div class="field slider-field">
+                <label for="escalation">Tariff escalation <output id="escalation-out" for="escalation"></output></label>
+                <input id="escalation" type="range" min="0" max="10" step="0.5" value="3">
+              </div>
+              <div class="field slider-field">
+                <label for="discount">Discount rate <output id="discount-out" for="discount"></output></label>
+                <input id="discount" type="range" min="0" max="15" step="0.5" value="8">
+              </div>
+            </div>
+            <details class="advanced">
+              <summary>Advanced</summary>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="om">O&amp;M (% of cost / yr)</label>
+                  <input id="om" type="number" min="0" max="20" step="0.1" value="1" inputmode="decimal">
+                </div>
+                <div class="field">
+                  <label for="lifetime">Lifetime (years)</label>
+                  <input id="lifetime" type="number" min="5" max="40" step="1" value="25" inputmode="numeric">
+                </div>
+                <div class="field">
+                  <label for="inverter-cost">Inverter replacement per kWp</label>
+                  <input id="inverter-cost" type="number" min="0" step="10" value="6000" inputmode="decimal">
+                </div>
+                <div class="field">
+                  <label for="degradation">Degradation (%/yr)</label>
+                  <input id="degradation" type="number" min="0" max="5" step="0.05" value="0.5" inputmode="decimal">
+                </div>
+              </div>
+            </details>
+          </fieldset>
+
+          <div class="card chart-card">
+            <h3 class="card-title">What moves the NPV?</h3>
+            <div class="chart-box chart-box-sm"><canvas id="tornado-chart" role="img" aria-label="Sensitivity of net present value to key inputs"></canvas></div>
+          </div>
+
+          <footer class="panel-foot">
+            <button type="button" class="btn btn-ghost" data-goto="4"><span aria-hidden="true">←</span> Energy</button>
+            <button type="button" class="btn btn-primary" data-goto="6">Report <span aria-hidden="true">→</span></button>
+          </footer>
+        </section>
+
+        <!-- ======================================================== 6 REPORT -->
+        <section class="panel" data-panel="6" aria-labelledby="h-report" hidden>
+          <header class="panel-head">
+            <h2 id="h-report">Your solar report</h2>
+            <p class="lead">Share the assessment or print a one-page summary for an installer.</p>
+          </header>
+
+          <div class="card summary-card" id="summary-card"></div>
+
+          <div class="callout callout-warn" id="report-sync" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 8v5m0 3.5v.5M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <div>
+              <p>You changed the finance assumptions. Save them so the report uses them.</p>
+              <button type="button" class="btn btn-secondary btn-sm" id="save-finance-btn"><span class="spinner spinner-dark" aria-hidden="true"></span><span class="btn-label">Save to report</span></button>
+            </div>
+          </div>
+
+          <div class="stack">
+            <button type="button" class="btn btn-primary btn-block" id="open-report-btn">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 01-1-1v-6a2 2 0 012-2h14a2 2 0 012 2v6a1 1 0 01-1 1h-2M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+              <span class="btn-label">Open printable report</span>
+            </button>
+            <div class="grid-2">
+              <button type="button" class="btn btn-secondary" id="download-json-btn"><span class="spinner spinner-dark" aria-hidden="true"></span><span class="btn-label">Download JSON</span></button>
+              <button type="button" class="btn btn-secondary" id="share-btn"><span class="btn-label">Copy share link</span></button>
+            </div>
+            <div class="field">
+              <label for="share-url">Share link</label>
+              <input id="share-url" type="text" readonly>
+            </div>
+          </div>
+
+          <div class="disclaimer" role="note">
+            <strong>Preliminary estimate — not a structural, electrical or shading survey.</strong>
+            Have a qualified installer verify roof strength, wiring, shading and local regulations before you buy.
+          </div>
+
+          <footer class="panel-foot">
+            <button type="button" class="btn btn-ghost" data-goto="5"><span aria-hidden="true">←</span> Finance</button>
+            <button type="button" class="btn btn-ghost" id="new-site-btn">Start a new site</button>
+          </footer>
+        </section>
+
+        <p class="sidebar-foot small muted">Open-source · OpenStreetMap · PVGIS · pvlib · OR-Tools</p>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- ============================================================ help dialog -->
+  <dialog class="dialog" id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-head">
+      <h2 id="help-title">About SolarScope</h2>
+      <button type="button" class="icon-btn icon-btn-light" data-close aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body prose">
+      <p>SolarScope gives a fast, transparent first look at rooftop solar: how many modules fit, what they generate, and whether they pay back.</p>
+      <h3>Method</h3>
+      <ul>
+        <li><b>Roof &amp; obstacles</b> are projected to a local metric plane. Edge setbacks and clearances around obstacles are removed to get the usable area.</li>
+        <li><b>Shading</b>: the sun path for the site is sampled across the year; shadows of obstacles and parapets are cast onto the roof, weighted by clear-sky beam irradiance.</li>
+        <li><b>Layout</b>: several heuristics (grid, offset search, row shift) and an exact <b>OR-Tools CP-SAT</b> model choose module positions that maximise energy, for each candidate azimuth and orientation. Racked rows are spaced so they do not shade each other between 09:00 and 15:00 solar time on the winter solstice.</li>
+        <li><b>Energy</b>: an hourly <b>pvlib</b> model chain (Perez transposition, Faiman cell temperature, PVWatts DC and inverter models) runs on a typical meteorological year, and is cross-checked against the independent <b>PVGIS</b> PVcalc result.</li>
+        <li><b>Finance</b>: 25-year cash flow with degradation, tariff escalation, O&amp;M, inverter replacement, subsidy (e.g. PM Surya Ghar) and net metering / net billing / gross metering. Reports payback, NPV, IRR, LCOE and CO₂ avoided.</li>
+      </ul>
+      <h3>Data sources</h3>
+      <ul>
+        <li>Building footprints &amp; address search: © OpenStreetMap contributors (ODbL), via Overpass and Nominatim.</li>
+        <li>Basemaps: Esri World Imagery (Esri, Maxar, Earthstar Geographics) and OpenFreeMap / OpenMapTiles.</li>
+        <li>Weather: PVGIS typical meteorological year (EU JRC); falls back to NASA POWER hourly data, then to an offline clear-sky model (flagged low confidence).</li>
+      </ul>
+      <h3>Limitations</h3>
+      <ul>
+        <li>Satellite imagery can be offset by a metre or more and may be years old — check the outline against reality.</li>
+        <li>Obstacle heights are your estimates; trees and neighbouring buildings outside the roof are not modelled unless you add them.</li>
+        <li>Costs, tariffs and subsidies are indicative defaults. Use your installer’s quote and your utility’s tariff.</li>
+      </ul>
+      <div class="disclaimer">
+        <strong>Preliminary estimate — not a structural, electrical or shading survey.</strong>
+        Always obtain a site survey and quote from a qualified installer.
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ============================================================ access-code dialog (only if the deployment requires it) -->
+  <dialog class="dialog dialog-sm" id="access-dialog" aria-labelledby="access-title">
+    <form method="dialog">
+      <div class="dialog-head">
+        <h2 id="access-title">Access code required</h2>
+      </div>
+      <div class="dialog-body">
+        <p class="small muted">This deployment is protected. Enter the access code you were given.</p>
+        <div class="field">
+          <label for="access-code">Access code</label>
+          <input id="access-code" type="password" autocomplete="off">
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="submit" class="btn btn-ghost" value="cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" value="ok">Continue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <noscript><div class="noscript">SolarScope needs JavaScript enabled.</div></noscript>
+</body>
+</html>

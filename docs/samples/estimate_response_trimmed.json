@@ -1,0 +1,244 @@
+{
+ "system": {
+  "kwp": 15.4,
+  "panel_count": 28,
+  "tilt_deg": 12.0,
+  "azimuth_deg": 168.00000000133113,
+  "mounting": "rack"
+ },
+ "energy": {
+  "annual_kwh": 22324.31099847731,
+  "monthly_kwh": [
+   2233.2597627401674,
+   2248.418870357849,
+   2259.892922099665,
+   1969.1382444076175,
+   1888.0155495715526,
+   1596.4557867579192,
+   1616.8469474795925,
+   1593.5650811639994,
+   1696.2807101342823,
+   1729.9038706328265,
+   1689.6007697796204,
+   1802.9324833522192
+  ],
+  "specific_yield_kwh_per_kwp": 1449.6305843167086,
+  "performance_ratio": 0.7455873705313569,
+  "capacity_factor": 0.16548294341514938,
+  "poa_kwh_m2": 1944.279961828755,
+  "ghi_kwh_m2": 1871.40115,
+  "peak_ac_kw": 12.076758961791155,
+  "shading_loss_kwh": 639.6046037638934,
+  "mean_cell_temp_c_daylight": 39.23521330102475,
+  "weather_source": "PVGIS TMY (v5.3)",
+  "weather_confidence": "high",
+  "hourly_profile_kw": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.5046,
+   2.8713,
+   5.2752,
+   7.239,
+   8.4257,
+   8.8222,
+   8.4786,
+   7.5253,
+   5.849,
+   3.9061,
+   1.9191,
+   0.3464,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "uncertainty": {
+  "sigma_rel": 0.08381527307120105,
+  "components": {
+   "interannual_weather": 0.045,
+   "irradiance_data": 0.04,
+   "model_chain": 0.03,
+   "roof_geometry": 0.04,
+   "shading_simplification": 0.03
+  },
+  "p50_kwh": 22324.31099847731,
+  "p75_kwh": 21063.177316536712,
+  "p90_kwh": 19926.285884567715
+ },
+ "crosscheck": {
+  "annual_kwh": 22510.58,
+  "monthly_kwh": [
+   2246.07,
+   2197.63,
+   2324.71,
+   2006.63,
+   1875.34,
+   1554.61,
+   1551.11,
+   1648.53,
+   1754.84,
+   1777.82,
+   1667.48,
+   1905.81
+  ],
+  "interannual_sd_kwh": 533.68,
+  "source": "PVGIS PVcalc v5.3",
+  "note": "PVGIS models an unshaded free-standing array; SolarScope adds obstacle shading.",
+  "difference_pct": -0.8274731327344353
+ },
+ "finance": {
+  "inputs": {
+   "currency": "INR",
+   "capex_per_kwp": 55000.0,
+   "subsidy_scheme": "pm_surya_ghar",
+   "subsidy_custom": 0,
+   "state_subsidy_per_kwp": 0,
+   "state_subsidy_cap": 0,
+   "import_tariff": 7.5,
+   "export_tariff": 3.0,
+   "metering": "net_metering",
+   "annual_consumption_kwh": 4800.0,
+   "self_consumption_share": 0.6,
+   "tariff_escalation": 0.03,
+   "om_pct_of_capex": 0.01,
+   "om_escalation": 0.05,
+   "degradation_first_year": 0.01,
+   "degradation_annual": 0.005,
+   "inverter_replacement_year": 12,
+   "inverter_cost_per_kwp": 6000,
+   "discount_rate": 0.08,
+   "lifetime_years": 25,
+   "grid_emission_factor_kg_per_kwh": 0.71
+  },
+  "gross_capex": 847000.0,
+  "subsidy": 78000.0,
+  "net_capex": 769000.0,
+  "first_year_savings": 87903.2036654776,
+  "simple_payback_years": 8.825659539527912,
+  "discounted_payback_years": 15.876709537222293,
+  "npv": 229470.30531398507,
+  "irr": 0.10996571962260643,
+  "lcoe_per_kwh": 4.186964095013505,
+  "lifetime_generation_kwh": 520611.6812957397,
+  "lifetime_net_savings": 2551245.912801711,
+  "co2_avoided_t_lifetime": 369.6342937199752,
+  "years": [
+   {
+    "year": 1,
+    "generation_kwh": 22101.067888492536,
+    "self_consumed_kwh": 4800.0,
+    "exported_kwh": 17301.067888492536,
+    "savings": 87903.2036654776,
+    "om_cost": 8470.0,
+    "inverter_cost": 0.0,
+    "net_cash_flow": 79433.2036654776,
+    "cumulative": -689566.7963345224
+   },
+   {
+    "year": 2,
+    "generation_kwh": 21990.562549050075,
+    "self_consumed_kwh": 4800.0,
+    "exported_kwh": 17190.562549050075,
+    "savings": 90198.83827656473,
+    "om_cost": 8893.5,
+    "inverter_cost": 0.0,
+    "net_cash_flow": 81305.33827656473,
+    "cumulative": -608261.4580579577
+   }
+  ]
+ },
+ "finance_p90": {
+  "simple_payback_years": 9.609960961588579,
+  "npv": 135161.15206565085,
+  "irr": 0.09803971643284509,
+  "lcoe_per_kwh": 4.6908434987841865
+ },
+ "sensitivity": [
+  {
+   "parameter": "Energy yield",
+   "change": 0.1,
+   "npv_low": 141673.6073183426,
+   "npv_high": 317267.0033096277,
+   "payback_low": 9.55109174151285,
+   "payback_high": 8.202584554325066,
+   "npv_base": 229470.30531398507
+  },
+  {
+   "parameter": "Import tariff",
+   "change": 0.2,
+   "npv_low": 129495.29091029004,
+   "npv_high": 329445.3197176801,
+   "payback_low": 9.639429215523702,
+   "payback_high": 8.141954869335903,
+   "npv_base": 229470.30531398507
+  },
+  {
+   "parameter": "System cost",
+   "change": 0.2,
+   "npv_low": 427415.9866249122,
+   "npv_high": 31524.624003058016,
+   "payback_low": 6.883136049419428,
+   "payback_high": 10.784933700028615,
+   "npv_base": 229470.30531398507
+  },
+  {
+   "parameter": "Export tariff",
+   "change": 0.2,
+   "npv_low": 93866.91508417818,
+   "npv_high": 365073.69554379204,
+   "payback_low": 10.012103008723933,
+   "payback_high": 7.893038815174357,
+   "npv_base": 229470.30531398507
+  },
+  {
+   "parameter": "Discount rate",
+   "change": 0.2,
+   "npv_low": 399962.93133058347,
+   "npv_high": 95004.4823512766,
+   "payback_low": 8.825659539527912,
+   "payback_high": 8.825659539527912,
+   "npv_base": 229470.30531398507
+  }
+ ],
+ "assumptions": {
+  "model": {
+   "losses_pct": 14.0,
+   "gamma_pdc": -0.0034,
+   "inverter_eff": 0.965,
+   "dc_ac_ratio": 1.15,
+   "albedo": 0.2,
+   "crosscheck": true
+  },
+  "finance": {
+   "currency": "INR",
+   "capex_per_kwp": 55000.0,
+   "subsidy_scheme": "pm_surya_ghar",
+   "subsidy_custom": 0,
+   "state_subsidy_per_kwp": 0,
+   "state_subsidy_cap": 0,
+   "import_tariff": 7.5,
+   "export_tariff": 3.0,
+   "metering": "net_metering",
+   "annual_consumption_kwh": 4800.0,
+   "self_consumption_share": 0.6,
+   "tariff_escalation": 0.03,
+   "om_pct_of_capex": 0.01,
+   "om_escalation": 0.05,
+   "degradation_first_year": 0.01,
+   "degradation_annual": 0.005,
+   "inverter_replacement_year": 12,
+   "inverter_cost_per_kwp": 6000,
+   "discount_rate": 0.08,
+   "lifetime_years": 25,
+   "grid_emission_factor_kg_per_kwh": 0.71
+  }
+ },
+ "computed_at": 1797692693.449379
+}
